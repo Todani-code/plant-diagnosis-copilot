@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+# Project files
+*.db
+.env
+.venv
+data/sops/*.pdf
+

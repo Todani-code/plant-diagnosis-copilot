@@ -1,0 +1,12 @@
+fastapi
+uvicorn
+sqlalchemy>=2.0
+numpy
+scikit-learn
+pypdf
+reportlab
+streamlit>=1.37
+pandas
+requests
+pytest
+httpx
