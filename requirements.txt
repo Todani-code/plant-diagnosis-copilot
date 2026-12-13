@@ -10,3 +10,5 @@ pandas
 requests
 pytest
 httpx
+chromadb
+sentence-transformers

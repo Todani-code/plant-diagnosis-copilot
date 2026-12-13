@@ -1,8 +1,11 @@
 from pathlib import Path
+from uuid import uuid4
 
+import chromadb
 from pypdf import PdfReader
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics.pairwise import cosine_similarity
+from sentence_transformers import SentenceTransformer
+
+MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 
 
 class ManualIndex:
@@ -14,15 +17,36 @@ class ManualIndex:
                 for start in range(0, len(words), size - overlap):
                     text = " ".join(words[start:start + size])
                     self.chunks.append({"file": path.name, "page": page_no, "text": text})
-        self.vectorizer = TfidfVectorizer(stop_words="english", ngram_range=(1, 2))
-        self.matrix = None
-        if self.chunks:
-            self.matrix = self.vectorizer.fit_transform(c["text"] for c in self.chunks)
 
-    def search(self, query, k=3, min_score=0.05):
-        if self.matrix is None:
+        self.model = None
+        self.collection = None
+        if not self.chunks:
+            return
+
+        self.model = SentenceTransformer(MODEL_NAME)
+        texts = [c["text"] for c in self.chunks]
+        # Kept in memory and rebuilt whenever the API starts
+        self.collection = chromadb.EphemeralClient().create_collection(
+            name=f"sops-{uuid4().hex}",
+            embedding_function=None,
+            configuration={"hnsw": {"space": "cosine"}},
+        )
+        self.collection.add(
+            ids=[str(i) for i in range(len(texts))],
+            documents=texts,
+            embeddings=self.model.encode(texts).tolist(),
+        )
+
+    def search(self, query, k=3, min_score=0.25):
+        if self.collection is None:
             return []
-        scores = cosine_similarity(self.vectorizer.transform([query]), self.matrix)[0]
-        best = scores.argsort()[::-1][:k]
-        return [{**self.chunks[i], "score": round(float(scores[i]), 3)}
-                for i in best if scores[i] >= min_score]
+        result = self.collection.query(
+            query_embeddings=self.model.encode([query]).tolist(),
+            n_results=min(k, len(self.chunks)),
+        )
+        passages = []
+        for chunk_id, distance in zip(result["ids"][0], result["distances"][0]):
+            score = 1 - distance  # cosine similarity
+            if score >= min_score:
+                passages.append({**self.chunks[int(chunk_id)], "score": round(score, 3)})
+        return passages
