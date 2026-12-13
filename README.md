@@ -67,4 +67,8 @@
 # .\\.venv\\Scripts\\python.exe -m pytest
 
 # ```
+##DEMO
+[streamlit-streamlit_app-2026-12-13-03-40-50.webm](https://github.com/user-attachments/assets/354b1330-4dbf-4a25-a53a-af4a96055e85)
+
+
 
