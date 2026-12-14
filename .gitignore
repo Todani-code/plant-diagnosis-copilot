@@ -227,3 +227,5 @@ __marimo__/
 .venv
 data/sops/*.pdf
 
+
+data/tep/
