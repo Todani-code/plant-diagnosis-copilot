@@ -27,12 +27,19 @@ for a in requests.get(f"{API}/alerts", timeout=5).json():
             st.info("Enter your name to continue.")
             continue
         if st.button("Find SOP guidance", key=f"g{a['id']}"):
-            result = requests.post(f"{API}/alerts/{a['id']}/guidance",
-                                   json={"operator": operator}, timeout=10).json()
-            if not result["passages"]:
-                st.warning("No matching procedure. Escalate to your supervisor.")
+            with st.spinner("Reading the procedures..."):
+                result = requests.post(f"{API}/alerts/{a['id']}/guidance",
+                                       json={"operator": operator}, timeout=200).json()
+            answer = result["answer"]
+            if answer["covered"]:
+                for n, step in enumerate(answer["steps"], 1):
+                    st.markdown(f"**{n}. {step['instruction']}** "
+                                f"({step['file']}, page {step['page']})")
+                    st.caption(f"Manual says: {step['quote']}")
+            else:
+                st.warning(f"{answer['reason']} Escalate to your supervisor.")
             for p in result["passages"]:
-                st.markdown(f"**{p['file']}, page {p['page']}**")
+                st.markdown(f"**Source: {p['file']}, page {p['page']}**")
                 st.write(p["text"])
         action = st.selectbox("Action", ["acknowledged", "resolved", "false_alarm"],
                               key=f"a{a['id']}")

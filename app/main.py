@@ -8,6 +8,7 @@ from sqlalchemy import select
 
 from app.db import Alert, QueryLog, Session, SignOff
 from app.detector import Detector
+from app.generator import generate
 from app.rag import ManualIndex
 
 app = FastAPI(title="Plant Diagnosis Copilot")
@@ -73,7 +74,7 @@ def guidance(alert_id: int, q: Question):
         s.add(QueryLog(alert_id=alert_id, operator=q.operator,
                        question=query, citations=json.dumps(cites)))
         s.commit()
-        return {"passages": passages}
+        return {"passages": passages, "answer": generate(query, passages)}
 
 
 @app.post("/alerts/{alert_id}/signoff")
